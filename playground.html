@@ -1,113 +1,137 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>JSONito Playground</title>
-<meta name="description" content="Convert between JSON and JSONito in your browser and compare sizes.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playground · JSONito</title>
+<meta name="description" content="Type JSON or JSONito and see the other, highlighted, with the sizes of both.">
 <style>
-  .play {
-    width: 100%;
-    max-width: 80rem;
-    margin: 0 auto;
-    padding: 1.5rem clamp(1rem, 4vw, 2rem) 3rem;
-  }
-  .play h1 { margin: 0 0 0.25rem; }
-  .play > p { color: var(--muted); margin: 0 0 1.25rem; }
-  .panes {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1rem;
-  }
-  @media (max-width: 50rem) { .panes { grid-template-columns: 1fr; } }
-  .pane { display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; }
-  .pane header {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 1rem;
-  }
-  .pane label { font-weight: 600; }
-  .pane .size { color: var(--muted); font-family: var(--mono); font-size: 0.85rem; }
-  textarea {
-    width: 100%;
-    min-height: 22rem;
-    resize: vertical;
-    font: 0.9rem/1.45 var(--mono);
-    color: var(--fg);
-    background: var(--code-bg);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 0.75rem;
-  }
-  textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
-  textarea.bad { border-color: #dc2626; }
-  .error { color: #dc2626; font-size: 0.85rem; min-height: 1.3em; font-family: var(--mono); }
-  .bar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem 1.5rem;
-    align-items: center;
-    margin: 1rem 0;
-  }
-  .bar label { display: flex; gap: 0.4rem; align-items: center; }
-  .ratio { font-weight: 600; }
-  .samples { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-  button {
-    font: inherit;
-    font-size: 0.85rem;
-    color: var(--fg);
-    background: var(--code-bg);
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    padding: 0.25rem 0.8rem;
-    cursor: pointer;
-  }
-  button:hover { border-color: var(--accent); }
+.play { padding: 2.5rem 0 1rem; }
+.play h1 { font-size: clamp(2rem, 4vw, 2.8rem); margin: 0 0 0.4rem; }
+.play .lede { margin: 0 0 1.6rem; font-size: 1.05rem; }
+
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1.5rem; margin-bottom: 1.2rem; }
+.samples { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.samples button { font: 600 0.8rem/1 var(--sans); padding: 0.45rem 0.8rem; border: 1px solid var(--line-2); border-radius: 999px; background: var(--panel); color: var(--ink-2); cursor: pointer; }
+.samples button:hover { color: var(--accent); border-color: var(--accent); }
+.samples button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--ground); }
+.toolbar label { display: flex; align-items: center; gap: 0.45rem; font-size: 0.9rem; color: var(--ink-2); cursor: pointer; }
+.toolbar input { accent-color: var(--accent); }
+
+.panes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.2rem; }
+.pane { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--line-2); border-radius: 14px; background: var(--panel); overflow: hidden; }
+.pane > header { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.7rem 1rem; border-bottom: 1px solid var(--line); background: var(--inset); }
+.pane > header label { font-weight: 800; }
+.pane > header .size { font: 0.8rem/1 var(--mono); color: var(--muted); }
+.pane > footer { min-height: 2.4rem; padding: 0.6rem 1rem; border-top: 1px solid var(--line); font: 0.8rem/1.4 var(--mono); color: var(--muted); }
+.pane > footer.bad { color: var(--red); background: color-mix(in srgb, var(--red) 8%, transparent); }
+
+/* A highlighted layer under a transparent textarea: same font, same box, scrolled together */
+.editor { display: grid; height: 26rem; min-height: 8rem; resize: vertical; overflow: hidden; }
+.editor > pre, .editor > textarea {
+  grid-area: 1 / 1;
+  margin: 0;
+  padding: 1rem;
+  border: 0;
+  border-radius: 0;
+  font: 0.88rem/1.6 var(--mono);
+  letter-spacing: normal;
+  tab-size: 2;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  scrollbar-gutter: stable;
+}
+.editor > pre { overflow: hidden; pointer-events: none; background: none; color: var(--ink); }
+.editor > textarea { overflow: auto; resize: none; background: transparent; color: transparent; -webkit-text-fill-color: transparent; caret-color: var(--ink); outline: none; }
+.editor > textarea::selection { background: color-mix(in srgb, var(--orange) 28%, transparent); }
+.pane:focus-within { border-color: var(--accent); }
+
+.meter { display: grid; gap: 0.4rem; margin: 1.4rem 0 0; }
+.meter div { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr) 6rem; align-items: center; gap: 0.8rem; font: 0.8rem/1 var(--mono); color: var(--muted); }
+.meter i { display: block; height: 8px; border-radius: 4px; background: var(--line-2); transition: width 0.2s; }
+.meter .jito i { background: var(--stripe); }
+.meter b { color: var(--ink); font-weight: 700; text-align: right; }
+.meter p { margin: 0.4rem 0 0; font: 700 1rem/1.4 var(--sans); color: var(--ink); }
+
+.legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1.4rem; margin: 1.6rem 0 0; padding: 0; list-style: none; font-size: 0.85rem; color: var(--ink-2); }
+.legend code { background: none; padding: 0; font-weight: 700; margin-right: 0.3rem; }
+
+@media (max-width: 860px) {
+  .panes { grid-template-columns: minmax(0, 1fr); }
+  .editor { height: 16rem; }
+}
 </style>
 </head>
-<body>
-<header class="site">
-  <a class="brand" href="/"><img src="/img/jito-mascot.webp" alt=""> JSONito</a>
-  <nav>
-    <a href="/">Docs</a>
-    <a href="/playground">Playground</a>
-    <a href="https://github.com/creationix/jsonito">GitHub</a>
-    <a href="https://www.npmjs.com/package/jsonito">npm</a>
-  </nav>
-</header>
-<main class="play">
-  <h1>Playground</h1>
-  <p>Edit either side. Everything runs in your browser with <a href="/dist/jsonito.js">dist/jsonito.js</a>.</p>
+<body data-path="/playground">
 
-  <div class="bar">
-    <span class="samples" aria-label="Samples"></span>
-    <label><input type="checkbox" id="dupes" checked> Find duplicates</label>
-    <span class="ratio" id="ratio"></span>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/site/mark.png" alt="">JSONito</a>
+    <nav class="site-nav">
+      <a href="/README">Guide</a>
+      <a href="/playground">Playground</a>
+      <a class="wide-only" href="/doc/considering-b36">Design notes</a>
+      <a class="wide-only" href="https://github.com/creationix/jsonito">GitHub</a>
+    </nav>
   </div>
+</header>
 
-  <div class="panes">
-    <section class="pane">
-      <header><label for="json">JSON</label><span class="size" id="json-size"></span></header>
-      <textarea id="json" spellcheck="false" autocapitalize="off"></textarea>
-      <div class="error" id="json-error" role="status"></div>
-    </section>
-    <section class="pane">
-      <header><label for="jito">JSONito</label><span class="size" id="jito-size"></span></header>
-      <textarea id="jito" spellcheck="false" autocapitalize="off"></textarea>
-      <div class="error" id="jito-error" role="status"></div>
-    </section>
+<main class="play">
+  <div class="wrap">
+    <p class="kicker">Playground</p>
+    <h1>Type on either side</h1>
+    <p class="lede">The other side follows as you type, using <a href="/dist/jsonito.js">dist/jsonito.js</a> in your browser. Nothing is sent anywhere.</p>
+
+    <div class="toolbar">
+      <div class="samples" role="group" aria-label="Samples"></div>
+      <label><input type="checkbox" id="dupes" checked> Write repeated values once</label>
+    </div>
+
+    <div class="panes">
+      <section class="pane">
+        <header><label for="json">JSON</label><span class="size" id="json-size"></span></header>
+        <div class="editor"><pre aria-hidden="true"><code id="json-view"></code></pre><textarea id="json" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></div>
+        <footer id="json-status" role="status"></footer>
+      </section>
+      <section class="pane">
+        <header><label for="jito">JSONito</label><span class="size" id="jito-size"></span></header>
+        <div class="editor"><pre aria-hidden="true"><code id="jito-view"></code></pre><textarea id="jito" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></div>
+        <footer id="jito-status" role="status"></footer>
+      </section>
+    </div>
+
+    <div class="meter" aria-live="polite">
+      <div class="json"><span>JSON</span><i id="json-bar"></i><b id="json-bytes"></b></div>
+      <div class="jito"><span>JSONito</span><i id="jito-bar"></i><b id="jito-bytes"></b></div>
+      <p id="ratio"></p>
+    </div>
+
+    <ul class="legend" aria-label="Colours">
+      <li><code class="tk-key">name'</code>key</li>
+      <li><code class="tk-str">Alice'</code><code class="tk-str">3~a b</code>string</li>
+      <li><code class="tk-num">2. 3:_g.</code>number</li>
+      <li><code class="tk-lit">! F! N!</code>true, false, null</li>
+      <li><code class="tk-ref">*</code>reference</li>
+      <li><code class="tk-dict">@</code>dictionary</li>
+      <li><code class="tk-bad">%</code>not JSONito</li>
+    </ul>
   </div>
 </main>
-<footer class="site"><span>MIT licensed</span> <span class="version"></span></footer>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>JSONito · MIT · <span class="version"></span></span>
+    <nav><a href="/README">Guide</a><a href="/playground">Playground</a><a href="/doc/considering-b36">Design notes</a><a href="https://github.com/creationix/jsonito">GitHub</a><a href="https://www.npmjs.com/package/jsonito">npm</a><a href="https://revision.studio">Served by revision</a></nav>
+  </div>
+</footer>
 
 <script type="module">
   import { stringify, parse } from "/dist/jsonito.js"
+  import { highlightJito, highlightJson } from "/site/highlight.js"
 
   const $ = (id) => document.getElementById(id)
-  const json = $("json")
-  const jito = $("jito")
-  const dupes = $("dupes")
   const bytes = (s) => new TextEncoder().encode(s).length
+  const plural = (n) => `${n} byte${n === 1 ? "" : "s"}`
 
   const samples = {
     "Little Jito": {
@@ -117,10 +141,10 @@
       magic: 42,
       colors: [..."🟥🟧🟨🟩🟦🟪"],
     },
-    "Repeated keys": [
-      { name: "Alice", role: "admin", active: true },
-      { name: "Bob", role: "user", active: true },
-      { name: "Carol", role: "user", active: false },
+    Users: [
+      { id: 1, name: "Alice", role: "admin", active: true },
+      { id: 2, name: "Bob", role: "user", active: true },
+      { id: 3, name: "Carol", role: "user", active: false },
     ],
     Numbers: [0, -1, 1, -25, 2000, -125000, 8654321, 20.24, 1e100, -1e-200, Math.PI, Math.sqrt(3)],
     Config: {
@@ -129,66 +153,100 @@
       timeoutMs: 1500,
       features: ["search", "export", "search"],
     },
+    Strings: ["Banana", "Hi, World", "🍌", "", "with 'quotes' and \"double quotes\""],
   }
 
-  function showSizes() {
-    const a = bytes(json.value)
-    const b = bytes(jito.value)
-    $("json-size").textContent = `${a} bytes`
-    $("jito-size").textContent = `${b} bytes`
-    $("ratio").textContent = a && b ? `JSONito is ${Math.round((1 - b / a) * 100)}% smaller` : ""
+  // Each side: its textarea, and the highlighted layer under it
+  function editor(id, highlight) {
+    const input = $(id)
+    const view = $(`${id}-view`)
+    const paint = () => {
+      // The space keeps a last empty line as tall as the textarea's
+      view.innerHTML = `${highlight(input.value)} `
+      view.parentElement.scrollTop = input.scrollTop
+    }
+    input.addEventListener("scroll", () => {
+      view.parentElement.scrollTop = input.scrollTop
+    })
+    return { input, paint, status: $(`${id}-status`) }
+  }
+  const json = editor("json", highlightJson)
+  const jito = editor("jito", highlightJito)
+  const dupes = $("dupes")
+
+  function ok(side, text) {
+    side.status.textContent = text
+    side.status.classList.remove("bad")
+  }
+  function bad(side, err) {
+    side.status.textContent = err.message
+    side.status.classList.add("bad")
   }
 
-  function setError(side, err) {
-    $(`${side}-error`).textContent = err ? err.message : ""
-    $(side).classList.toggle("bad", !!err)
+  // Sizes compare compact JSON, the fair match for JSONito; the pretty form is for reading
+  function measure(value) {
+    const a = bytes(JSON.stringify(value, (_, v) => (v instanceof Map ? Object.fromEntries(v) : v)) ?? "")
+    const b = bytes(jito.input.value)
+    $("json-size").textContent = `${plural(a)} compact`
+    $("jito-size").textContent = plural(b)
+    $("json-bytes").textContent = plural(a)
+    $("jito-bytes").textContent = plural(b)
+    const most = Math.max(a, b, 1)
+    $("json-bar").style.width = `${(a / most) * 100}%`
+    $("jito-bar").style.width = `${(b / most) * 100}%`
+    $("ratio").textContent = !a || !b ? "" : b <= a ? `JSONito is ${Math.round((1 - b / a) * 100)}% smaller than compact JSON.` : `JSONito is ${Math.round((b / a - 1) * 100)}% larger than compact JSON.`
   }
 
   function fromJson() {
+    json.paint()
     try {
-      const value = JSON.parse(json.value)
-      jito.value = stringify(value, { findDuplicates: dupes.checked })
-      setError("json")
-      setError("jito")
+      const value = JSON.parse(json.input.value)
+      jito.input.value = stringify(value, { findDuplicates: dupes.checked })
+      jito.paint()
+      ok(json, "Valid JSON")
+      ok(jito, "")
+      measure(value)
     } catch (err) {
-      setError("json", err)
+      bad(json, err)
     }
-    showSizes()
   }
 
   function fromJito() {
+    jito.paint()
     try {
-      const value = parse(jito.value)
-      json.value = JSON.stringify(value, (_, v) => (v instanceof Map ? Object.fromEntries(v) : v), 2)
-      setError("jito")
-      setError("json")
+      const value = parse(jito.input.value)
+      json.input.value = JSON.stringify(value, (_, v) => (v instanceof Map ? Object.fromEntries(v) : v), 2) ?? ""
+      json.paint()
+      ok(jito, "Valid JSONito")
+      ok(json, "")
+      measure(value)
     } catch (err) {
-      setError("jito", err)
+      bad(jito, err)
     }
-    showSizes()
   }
 
-  function load(value) {
-    json.value = JSON.stringify(value, null, 2)
-    fromJson()
-  }
-
+  const buttons = []
   for (const [label, value] of Object.entries(samples)) {
     const button = document.createElement("button")
     button.type = "button"
     button.textContent = label
-    button.addEventListener("click", () => load(value))
-    document.querySelector(".samples").append(button)
+    button.addEventListener("click", () => load(label))
+    buttons.push(button)
+  }
+  document.querySelector(".samples").append(...buttons)
+
+  function load(label) {
+    for (const b of buttons) b.setAttribute("aria-pressed", b.textContent === label)
+    json.input.value = JSON.stringify(samples[label], null, 2)
+    fromJson()
   }
 
-  json.addEventListener("input", fromJson)
-  jito.addEventListener("input", fromJito)
+  const unpress = () => buttons.forEach((b) => b.setAttribute("aria-pressed", "false"))
+  json.input.addEventListener("input", () => (unpress(), fromJson()))
+  jito.input.addEventListener("input", () => (unpress(), fromJito()))
   dupes.addEventListener("change", fromJson)
 
-  const v = document.querySelector('meta[name="version"]')?.content
-  if (v) document.querySelector("footer .version").textContent = v
-
-  load(samples["Little Jito"])
+  load("Little Jito")
 </script>
 </body>
 </html>

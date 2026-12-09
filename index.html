@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JSONito: JSON’s little nephew, about half the size</title>
+<meta name="description" content="JSONito (Jito) encodes the same values as JSON in about half the bytes, using base64 numbers, bare strings and repeated values written once. It embeds inside JSON strings, with no escaping needed.">
+<meta property="og:title" content="JSONito">
+<meta property="og:description" content="JSON’s little nephew: the same values as JSON, in about half the bytes.">
+<meta property="og:image" content="https://jsonito.revision.site/img/jito-mascot.webp">
+<style>
+section { padding: 4.5rem 0; }
+section.band { background: var(--panel); border-block: 1px solid var(--line); }
+.head { max-width: 46rem; margin-bottom: 2.5rem; }
+.head h2 { margin: 0 0 0.6rem; font-size: clamp(1.6rem, 3.2vw, 2.3rem); }
+.head p { color: var(--ink-2); margin: 0; font-size: 1.08rem; }
+
+/* Hero */
+.hero { padding: 3.5rem 0 4rem; }
+.hero .top { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 2rem; align-items: center; }
+.hero h1 { margin: 0 0 1.3rem; }
+.hero h1 em { font-style: normal; background: linear-gradient(90deg, var(--red), var(--orange)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero .lede { margin: 0 0 1.8rem; max-width: 34rem; }
+.hero .mascot { width: 100%; max-width: 30rem; justify-self: center; filter: drop-shadow(0 24px 30px rgb(80 40 0 / 0.18)); }
+.install { display: inline-flex; align-items: center; gap: 0.6rem; margin-top: 1.2rem; padding: 0.5rem 0.6rem 0.5rem 0.9rem; border: 1px dashed var(--line-2); border-radius: 999px; font: 0.85rem/1 var(--mono); color: var(--ink-2); }
+.install::before { content: "$"; color: var(--muted); }
+.install button { font: 600 0.72rem/1 var(--sans); padding: 0.35rem 0.6rem; border: 1px solid var(--line-2); border-radius: 999px; background: var(--panel); color: var(--ink-2); cursor: pointer; }
+.install button:hover { color: var(--accent); border-color: var(--accent); }
+
+/* The two encodings, side by side */
+.compare { margin-top: 2.5rem; border: 1px solid var(--line-2); border-radius: 14px; background: var(--panel); overflow: hidden; box-shadow: 0 30px 60px -40px rgb(60 30 0 / 0.45); }
+.compare > header { display: flex; justify-content: space-between; gap: 1rem; padding: 0.7rem 1.2rem; border-bottom: 1px solid var(--line); font: 0.78rem/1.4 var(--mono); color: var(--muted); background: var(--inset); }
+.compare > header b { color: var(--ink); }
+.compare .row { display: grid; grid-template-columns: 8rem minmax(0, 1fr); border-bottom: 1px solid var(--line); }
+.compare .row:last-child { border-bottom: 0; }
+.compare .label { padding: 1rem 1.2rem; font: 700 0.85rem/1.3 var(--sans); border-right: 1px solid var(--line); }
+.compare .label small { display: block; font: 0.75rem/1.4 var(--mono); color: var(--muted); margin-top: 0.3rem; }
+.compare pre { margin: 0; border: 0; border-radius: 0; background: none; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.86rem; }
+.compare .bar { height: 6px; margin: 0 1.2rem 1rem; border-radius: 3px; background: var(--line-2); }
+.compare .row.jito .bar { background: var(--stripe); }
+
+/* How it gets smaller */
+.tricks { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1.2rem; }
+.trick { border: 1px solid var(--line); border-radius: 12px; background: var(--ground); padding: 1.2rem 1.3rem; display: flex; flex-direction: column; }
+section:not(.band) .trick { background: var(--panel); }
+.trick h3 { margin: 0 0 0.35rem; font-size: 1.05rem; }
+.trick p { margin: 0 0 1rem; color: var(--ink-2); font-size: 0.95rem; }
+.trick .pair { margin-top: auto; display: grid; gap: 0.35rem; }
+.trick pre { margin: 0; padding: 0.55rem 0.8rem; font-size: 0.82rem; white-space: pre-wrap; overflow-wrap: anywhere; display: flex; justify-content: space-between; gap: 1rem; }
+.trick pre small { color: var(--muted); font-size: 0.72rem; white-space: nowrap; align-self: center; }
+.trick pre.out { background: var(--wash); border-color: color-mix(in srgb, var(--orange) 30%, var(--line)); }
+
+/* Embedding */
+.embed { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; }
+.embed figure { margin: 0; }
+.embed figcaption { font: 700 0.8rem/1 var(--sans); margin-bottom: 0.6rem; color: var(--ink-2); display: flex; justify-content: space-between; }
+.embed figcaption small { font: 0.75rem/1 var(--mono); color: var(--muted); font-weight: 400; }
+.embed pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.esc { color: var(--red); background: color-mix(in srgb, var(--red) 12%, transparent); border-radius: 2px; }
+
+/* Benchmark */
+.readout { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line-2); border-radius: 14px; background: var(--panel); overflow: hidden; }
+.readout div { padding: 1.4rem 1.5rem; border-right: 1px solid var(--line); }
+.readout div:last-child { border-right: 0; }
+.readout b { display: block; font: 800 2.4rem/1 var(--sans); letter-spacing: -0.04em; margin-bottom: 0.5rem; }
+.readout .good b { color: var(--green); }
+.readout .meh b { color: var(--orange); }
+.readout .bad b { color: var(--red); }
+.readout span { font-size: 0.92rem; color: var(--ink-2); }
+.footnote { margin: 1rem 0 0; font-size: 0.85rem; color: var(--muted); }
+
+/* Syntax at a glance */
+.glance { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.6rem 1.5rem; margin: 0; padding: 0; list-style: none; }
+.glance li { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); gap: 0.9rem; align-items: baseline; padding: 0.7rem 0; border-bottom: 1px dashed var(--line-2); }
+.glance .tag { font: 800 1.15rem/1 var(--mono); text-align: center; padding: 0.35rem 0; border-radius: 6px; background: var(--inset); }
+.glance b { display: block; font-size: 0.95rem; }
+.glance code { font-size: 0.85rem; background: none; padding: 0; }
+.glance .note { font-size: 0.88rem; color: var(--muted); }
+
+/* Install */
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; }
+.steps h3 { margin: 0 0 0.6rem; font-size: 1rem; }
+.steps pre { margin: 0; }
+
+@media (max-width: 900px) {
+  .hero .top, .embed, .steps { grid-template-columns: minmax(0, 1fr); }
+  .hero .mascot { max-width: 20rem; order: -1; }
+  .readout { grid-template-columns: minmax(0, 1fr); }
+  .readout div { border-right: 0; border-bottom: 1px solid var(--line); }
+  .readout div:last-child { border-bottom: 0; }
+}
+@media (max-width: 600px) {
+  .compare .row { grid-template-columns: minmax(0, 1fr); }
+  .compare .label { border-right: 0; padding-bottom: 0; }
+}
+</style>
+</head>
+<body data-path="/">
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/site/mark.png" alt="">JSONito</a>
+    <nav class="site-nav">
+      <a href="/README">Guide</a>
+      <a href="/playground">Playground</a>
+      <a class="wide-only" href="/doc/considering-b36">Design notes</a>
+      <a class="wide-only" href="https://github.com/creationix/jsonito">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section class="hero">
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <p class="kicker">El sobrinito de JSON</p>
+        <h1>JSON’s little nephew, <em>about half the size</em>.</h1>
+        <p class="lede">JSONito (Jito for short) holds the same values as JSON: strings, numbers, booleans, null, lists and maps. It writes numbers in base64, leaves most strings unquoted and writes a repeated value only once. Its characters can go inside a JSON string with no escaping.</p>
+        <div class="actions">
+          <a class="button primary" href="/playground">Try it in the playground</a>
+          <a class="button" href="/README">Read the guide</a>
+        </div>
+        <div class="install"><code>npm i jsonito</code><button type="button" data-copy="npm i jsonito">Copy</button></div>
+      </div>
+      <img class="mascot" src="/img/jito-mascot.webp" alt="Little Jito, a fox-like mascot in a red sombrero and a colourful poncho" width="2000" height="1325">
+    </div>
+
+    <figure class="compare">
+      <header><b>JSONito.stringify(users)</b><span>3 records, 4 repeated keys</span></header>
+      <div class="row">
+        <div class="label">JSON<small>157 bytes</small></div>
+        <div>
+<pre><code class="language-json">[{"id":1,"name":"Alice","role":"admin","active":true},{"id":2,"name":"Bob","role":"user","active":true},{"id":3,"name":"Carol","role":"user","active":false}]</code></pre>
+          <div class="bar" style="width: calc(100% - 2.4rem)"></div>
+        </div>
+      </div>
+      <div class="row jito">
+        <div class="label">JSONito<small>90 bytes · 43% smaller</small></div>
+        <div>
+<pre><code class="language-jito">id'name'role'active'user'[{*2.1*Alice'2*admin'3*!}{*4.1*Bob'2*4*3*!}{*6.1*Carol'2*4*3*F!}]</code></pre>
+          <div class="bar" style="width: calc((100% - 2.4rem) * 90 / 157)"></div>
+        </div>
+      </div>
+    </figure>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <div class="head">
+      <p class="kicker">How it gets smaller</p>
+      <h2>No delimiters, short numbers, nothing said twice</h2>
+      <p>Every scalar is a run of base64 digits followed by a one-character tag that says what it is. There are no <code>:</code> or <code>,</code> separators, and whitespace means nothing.</p>
+    </div>
+    <div class="tricks">
+      <article class="trick">
+        <h3>Numbers in base64</h3>
+        <p>Integers are zigzag-encoded, so small negative numbers stay short, then written in base64 and tagged <code>.</code></p>
+        <div class="pair">
+<pre><code class="language-json">-125000</code><small>7 bytes</small></pre>
+<pre class="out"><code class="language-jito">Z2f.</code><small>4 bytes</small></pre>
+        </div>
+      </article>
+      <article class="trick">
+        <h3>Bare strings</h3>
+        <p>A short word needs only a <code>'</code> after it. Anything else is prefixed with its length and a <code>~</code>, so nothing inside it is escaped.</p>
+        <div class="pair">
+<pre><code class="language-json">["Banana","Hi, World"]</code><small>22 bytes</small></pre>
+<pre class="out"><code class="language-jito">[Banana'9~Hi, World]</code><small>20 bytes</small></pre>
+        </div>
+      </article>
+      <article class="trick">
+        <h3>Repeats written once</h3>
+        <p>A value that appears more than once is written up front, and each use refers back to it with <code>*</code>.</p>
+        <div class="pair">
+<pre><code class="language-json">[100,100,100]</code><small>13 bytes</small></pre>
+<pre class="out"><code class="language-jito">38.[***]</code><small>8 bytes</small></pre>
+        </div>
+      </article>
+      <article class="trick">
+        <h3>Short constants</h3>
+        <p><code>true</code>, <code>false</code> and <code>null</code> are tagged with <code>!</code>, and take one or two characters.</p>
+        <div class="pair">
+<pre><code class="language-json">[true,false,null]</code><small>17 bytes</small></pre>
+<pre class="out"><code class="language-jito">[!F!N!]</code><small>7 bytes</small></pre>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="head">
+      <p class="kicker">Tuck it away anywhere</p>
+      <h2>It goes inside a JSON string as it is</h2>
+      <p>JSONito never uses <code>"</code> or <code>\</code> itself, so a document stored inside a JSON string, a header or a config value needs no escaping. It also has comments, and <code>;</code> between documents makes a stream.</p>
+    </div>
+    <div class="embed">
+      <figure>
+        <figcaption>JSON inside JSON <small>89 bytes, 14 of them escapes</small></figcaption>
+<pre><code>{"config":"{<span class="esc">\"</span>theme<span class="esc">\"</span>:<span class="esc">\"</span>dark<span class="esc">\"</span>,<span class="esc">\"</span>fontSize<span class="esc">\"</span>:14,<span class="esc">\"</span>tabs<span class="esc">\"</span>:[<span class="esc">\"</span>home<span class="esc">\"</span>,<span class="esc">\"</span>search<span class="esc">\"</span>,<span class="esc">\"</span>home<span class="esc">\"</span>]}"}</code></pre>
+      </figure>
+      <figure>
+        <figcaption>JSONito inside JSON <small>58 bytes, no escapes</small></figcaption>
+<pre><code>{"config":"<span data-jito>home'{theme'dark'fontSize's.tabs'[*search'*]}</span>"}</code></pre>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <div class="head">
+      <p class="kicker">Benchmark</p>
+      <h2>Much smaller. Slower, for now.</h2>
+      <p>Encoding and decoding about 1&nbsp;MiB of <a href="https://pokeapi.co/api/v2/pokemon/">public Pokémon data</a>, compared with the engine’s built-in <code>JSON</code>.</p>
+    </div>
+    <div class="readout">
+      <div class="good"><b>5.7× smaller</b><span>1.33&nbsp;MiB of JSON becomes 239&nbsp;KiB of JSONito.</span></div>
+      <div class="meh"><b>1.95× time</b><span>to parse: 7.92&nbsp;ms against JSON’s 4.05&nbsp;ms.</span></div>
+      <div class="bad"><b>218× time</b><span>to stringify: finding every repeated value is the next thing to optimize.</span></div>
+    </div>
+    <p class="footnote">From <a href="https://github.com/creationix/jsonito/blob/main/src/bench.test.ts">src/bench.test.ts</a>, as recorded in the guide. Each push re-runs it in CI.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="head">
+      <p class="kicker">Syntax at a glance</p>
+      <h2>One character says what each value is</h2>
+      <p>The full grammar, with railroad diagrams, is in <a href="/README#the-syntax">the guide</a>.</p>
+    </div>
+    <ul class="glance">
+      <li><span class="tag tk-num">.</span><div><b>Integer</b><code class="language-jito">2.</code> <span class="note">is 1, <code class="language-jito">1.</code> is −1</span></div></li>
+      <li><span class="tag tk-num">:</span><div><b>Decimal</b><code class="language-jito">3:_g.</code> <span class="note">is 20.24</span></div></li>
+      <li><span class="tag tk-str">'</span><div><b>Short string</b><code class="language-jito">Banana'</code> <span class="note">is "Banana"</span></div></li>
+      <li><span class="tag tk-str">~</span><div><b>Any string</b><code class="language-jito">2~🍌</code> <span class="note">is "🍌"</span></div></li>
+      <li><span class="tag tk-lit">!</span><div><b>Constants</b><code class="language-jito">! F! N!</code> <span class="note">are true, false, null</span></div></li>
+      <li><span class="tag tk-ref">*</span><div><b>Reference</b><code class="language-jito">*</code> <span class="note">repeats an earlier value</span></div></li>
+      <li><span class="tag tk-dict">@</span><div><b>Dictionary</b><span class="note">values shared ahead of time by the encoder and the decoder</span></div></li>
+      <li><span class="tag tk-punct">{}</span><div><b>Map</b><code class="language-jito">{a'2.b'4.}</code> <span class="note">keys need not be strings</span></div></li>
+      <li><span class="tag tk-punct">[]</span><div><b>List</b><code class="language-jito">[2.4.6.]</code> <span class="note">is [1, 2, 3]</span></div></li>
+      <li><span class="tag tk-punct">;</span><div><b>Stream</b><span class="note">separates documents; <code>//</code> and <code>/* */</code> are comments</span></div></li>
+    </ul>
+  </div>
+</section>
+
+<section class="band" id="install">
+  <div class="wrap">
+    <div class="head">
+      <p class="kicker">Install</p>
+      <h2>Two functions, no dependencies</h2>
+      <p><code>stringify</code> and <code>parse</code>, as ESM or CommonJS, typed. Or copy one file into your page.</p>
+    </div>
+    <div class="steps">
+      <div>
+        <h3>From npm</h3>
+<pre><code>npm i jsonito</code></pre>
+      </div>
+      <div>
+        <h3>In your code</h3>
+<pre><code><span class="tk-kw">import</span> { stringify, parse } <span class="tk-kw">from</span> <span class="tk-str">"jsonito"</span>
+
+<span class="tk-kw">const</span> jito = stringify(doc)
+<span class="tk-kw">const</span> back = parse(jito)</code></pre>
+      </div>
+      <div>
+        <h3>In a browser</h3>
+<pre><code><span class="tk-kw">import</span> { stringify, parse }
+  <span class="tk-kw">from</span> <span class="tk-str">"./deps/jsonito.js"</span></code></pre>
+        <p class="footnote">Copy <a href="/dist/jsonito.js">dist/jsonito.js</a>, or <a href="https://github.com/creationix/jsonito/blob/main/src/jsonito.ts">the TypeScript source</a>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>JSONito · MIT · <span class="version"></span></span>
+    <nav><a href="/README">Guide</a><a href="/playground">Playground</a><a href="/doc/considering-b36">Design notes</a><a href="https://github.com/creationix/jsonito">GitHub</a><a href="https://www.npmjs.com/package/jsonito">npm</a><a href="https://revision.studio">Served by revision</a></nav>
+  </div>
+</footer>
+
+<script type="module">
+  import { highlightJito } from "/site/highlight.js"
+  for (const el of document.querySelectorAll("[data-jito]")) el.innerHTML = highlightJito(el.textContent)
+  for (const button of document.querySelectorAll("[data-copy]")) {
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(button.dataset.copy)
+        button.textContent = "Copied"
+        setTimeout(() => (button.textContent = "Copy"), 1500)
+      } catch {}
+    })
+  }
+</script>
+</body>
+</html>

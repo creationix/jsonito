@@ -1,27 +1,35 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>{{title}}</title>
-<meta name="description" content="{{description}}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}} · JSONito</title>
+<script type="module" src="/site/doc.js"></script>
 </head>
-<body>
-<header class="site">
-  <a class="brand" href="/"><img src="/img/jito-mascot.webp" alt=""> JSONito</a>
-  <nav>
-    <a href="/">Docs</a>
-    <a href="/playground">Playground</a>
-    <a href="https://github.com/creationix/jsonito">GitHub</a>
-    <a href="https://www.npmjs.com/package/jsonito">npm</a>
-  </nav>
+<body data-path="{{path}}">
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/site/mark.png" alt="">JSONito</a>
+    <nav class="site-nav">
+      <a href="/README">Guide</a>
+      <a href="/playground">Playground</a>
+      <a class="wide-only" href="/doc/considering-b36">Design notes</a>
+      <a class="wide-only" href="https://github.com/creationix/jsonito">GitHub</a>
+    </nav>
+  </div>
 </header>
-<main class="prose">
+<div class="doc">
+  <aside class="contents"><details open><summary>Contents</summary><nav>{{toc}}</nav></details></aside>
+  <article>
 {{content}}
-</main>
-<footer class="site"><span>MIT licensed</span> <span class="version"></span></footer>
-<script>
-  const v = document.querySelector('meta[name="version"]')?.content
-  if (v) document.querySelector("footer .version").textContent = v
-</script>
+  </article>
+  <aside class="outline"><h2>On this page</h2><nav></nav></aside>
+</div>
+<footer class="site-footer">
+  <div class="wrap">
+    <span>JSONito · MIT · <span class="version"></span></span>
+    <nav><a href="/README">Guide</a><a href="/playground">Playground</a><a href="/doc/considering-b36">Design notes</a><a href="https://github.com/creationix/jsonito">GitHub</a><a href="https://www.npmjs.com/package/jsonito">npm</a><a href="https://revision.studio">Served by revision</a></nav>
+  </div>
+</footer>
 </body>
 </html>
