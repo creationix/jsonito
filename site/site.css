@@ -99,7 +99,7 @@ pre code { font-size: inherit; background: none; padding: 0; }
 .site-nav { display: flex; gap: 1.6rem; margin-left: auto; font: 600 0.9rem/1 var(--sans); }
 .site-nav a { color: var(--ink-2); text-decoration: none; padding: 0.45rem 0; border-bottom: 2px solid transparent; }
 .site-nav a:hover { color: var(--ink); }
-[data-path="/README.html"] .site-nav a[href="/README"],
+[data-path^="/README"] .site-nav a[href="/README"],
 [data-path^="/doc/"] .site-nav a[href^="/doc/"],
 [data-path="/playground"] .site-nav a[href="/playground"] { color: var(--ink); border-bottom-color: var(--accent); }
 .site-footer { border-top: 1px solid var(--line); margin-top: 6rem; padding: 2rem 0 3rem; font-size: 0.85rem; color: var(--muted); }
