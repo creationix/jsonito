@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+</head>
+<body>
+<header class="site">
+  <a class="brand" href="/"><img src="/img/jito-mascot.webp" alt=""> JSONito</a>
+  <nav>
+    <a href="/">Docs</a>
+    <a href="/playground">Playground</a>
+    <a href="https://github.com/creationix/jsonito">GitHub</a>
+    <a href="https://www.npmjs.com/package/jsonito">npm</a>
+  </nav>
+</header>
+<main class="prose">
+{{content}}
+</main>
+<footer class="site"><span>MIT licensed</span> <span class="version"></span></footer>
+<script>
+  const v = document.querySelector('meta[name="version"]')?.content
+  if (v) document.querySelector("footer .version").textContent = v
+</script>
+</body>
+</html>
