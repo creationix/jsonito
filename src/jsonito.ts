@@ -749,7 +749,13 @@ export function splitDecimal(num: number) {
 export function writeDuplicates(rootVal: unknown, parts: string[], known: Known, willKnow: Set<unknown>) {
   withEncoder(() => {
     dedupe = true
-    dictionary = null
+    // A container that's known, or will be, is written as a reference, so nothing in it
+    // is counted
+    const references: Known = new Map(known)
+    for (const value of willKnow) {
+      references.set(value, 0)
+    }
+    dictionary = references.size > 0 ? references : null
     tapeLength = 0
     startNumbers()
     scan(rootVal, 0)

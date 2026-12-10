@@ -11,6 +11,7 @@ import {
   // decoder functions
   stringify,
   splitDecimal,
+  writeDuplicates,
   // encoder functions
   skipWhitespace,
   skipB64,
@@ -981,4 +982,19 @@ test("a number past the safe integers is read back as a number", () => {
   // And a bigint as a bigint
   expect(stringify(2n ** 53n)).toEqual("1000000000.")
   expect(parse(stringify(2n ** 53n))).toBe(2n ** 53n)
+})
+
+test("writeDuplicates doesn't count what a known container holds", () => {
+  const point = { label: "origin" }
+  // Called by itself, as stringify once called it: the two points will be references
+  let parts: string[] = []
+  writeDuplicates([point, point, "origin"], parts, new Map(), new Set([point]))
+  expect(parts).toEqual([])
+  parts = []
+  writeDuplicates([point, point, "origin"], parts, new Map([[point, 0]]), new Set())
+  expect(parts).toEqual([])
+  // Without that, "label" and "origin" are each there more than once
+  parts = []
+  writeDuplicates([point, point, "origin"], parts, new Map(), new Set())
+  expect(parts).toEqual(["origin'", "label'"])
 })
