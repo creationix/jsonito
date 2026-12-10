@@ -1,4 +1,4 @@
-<!-- From https://revision.studio/usage.md, version 53e7a5e6. -->
+<!-- From https://revision.studio/usage.md, version 041b166a. -->
 ## Live preview
 
 This repository is served by revision, https://revision.studio: each save is live at a URL within a second, and each push is a deploy that stays up.
@@ -107,8 +107,9 @@ Optional, at the repository's root, and read from each commit, so each branch ha
   add to the end; never change or remove one that's been pushed.
 - `exclude`: folders and files, from the repository's root like `root`, that aren't served or kept offline, such as a native app's
   sources beside a web app: `"exclude": ["tv", "notes/drafts.md"]`. Anything in them is not found, however it's asked for.
+  What it names needn't exist yet, so it can go in before the folder does.
   For what's only the agent's, such as logs, `.gitignore` is still the way: nothing git ignores is served.
-- An option revision doesn't know, a folder that isn't there, or JSON that doesn't parse stops every page with a 500 that says what's wrong,
+- An option revision doesn't know, a `root` or `sql` folder that isn't there, or JSON that doesn't parse stops every page with a 500 that says what's wrong,
   so a misspelt one is never silently ignored.
 
 ## What always holds
