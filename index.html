@@ -215,14 +215,14 @@ section:not(.band) .trick { background: var(--panel); }
     <div class="head">
       <p class="kicker">Benchmark</p>
       <h2>Much smaller. Slower, for now.</h2>
-      <p>Encoding and decoding about 1&nbsp;MiB of <a href="https://pokeapi.co/api/v2/pokemon/">public Pokémon data</a>, compared with the engine’s built-in <code>JSON</code>.</p>
+      <p>Encoding and decoding about 1.5&nbsp;MiB of <a href="https://pokeapi.co/api/v2/pokemon/">public Pokémon data</a>, compared with Bun’s built-in <code>JSON</code>. Median times from a CI run in December 2026.</p>
     </div>
     <div class="readout">
-      <div class="good"><b>5.7× smaller</b><span>1.33&nbsp;MiB of JSON becomes 239&nbsp;KiB of JSONito.</span></div>
-      <div class="meh"><b>1.95× time</b><span>to parse: 7.92&nbsp;ms against JSON’s 4.05&nbsp;ms.</span></div>
-      <div class="bad"><b>218× time</b><span>to stringify: finding every repeated value is the next thing to optimize.</span></div>
+      <div class="good"><b>4.8× smaller</b><span>1.55&nbsp;MiB of JSON becomes 333&nbsp;KiB of JSONito.</span></div>
+      <div class="meh"><b>4.4× time</b><span>to parse: 6.11&nbsp;ms against JSON’s 1.40&nbsp;ms.</span></div>
+      <div class="bad"><b>20× time</b><span>to stringify: 16.3&nbsp;ms against 0.83&nbsp;ms. Finding every repeated value costs the most.</span></div>
     </div>
-    <p class="footnote">From <a href="https://github.com/creationix/jsonito/blob/main/src/bench.test.ts">src/bench.test.ts</a>, as recorded in the guide.</p>
+    <p class="footnote">From <a href="https://github.com/creationix/jsonito/blob/main/src/bench.test.ts">src/bench.test.ts</a>, which <a href="https://github.com/creationix/jsonito/actions/workflows/test.yaml">CI runs on every push</a>. Parse time varies the most: on about one run in five it’s near 11×.</p>
   </div>
 </section>
 

@@ -95,15 +95,15 @@ But coming soon is an option to pretty-print as well
 
 So it's smaller, but by how much you ask?  And does it make parsing slower?
 
-This [benchmark](src/bench.test.ts) measures encoding and decoding a large collection of [public pokemon information](https://pokeapi.co/api/v2/pokemon/) which ends up being around 1 MiB of typical JSON content.
+This [benchmark](src/bench.test.ts) measures encoding and decoding a large collection of [public pokemon information](https://pokeapi.co/api/v2/pokemon/) which ends up being around 1.5 MiB of typical JSON content.
 
-You can see the latest results in every [CI commit](https://github.com/creationix/jsonito/actions/runs/13188729510/job/36817001648#step:4:79) to guage performance over time as we optimize this implementation.
+It runs in [CI on every push](https://github.com/creationix/jsonito/actions/workflows/test.yaml), so you can follow performance over time as we optimize this implementation. These are the median times from [one run in December 2026](https://github.com/creationix/jsonito/actions/runs/48443749925):
 
-| Metric             | JSON     | JSONito    | Relative Comparison                  |
-|--------------------|----------|------------|--------------------------------------|
-| **Parse Time**     | 4.05 ms  | 7.92 ms    | JSONito parse is 1.95x slower        |
-| **Stringify Time** | 1.64 ms  | 29.09 ms   | JSONito stringify is 217.78x slower   |
-| **Encoded Size**   | 1.33 MiB | 239.43 KiB | JSONito encoded is 5.70x **smaller** |
+| Metric             | JSON     | JSONito    | Relative Comparison                   |
+|--------------------|----------|------------|---------------------------------------|
+| **Parse Time**     | 1.40 ms  | 6.11 ms    | JSONito parse is 4.37x slower         |
+| **Stringify Time** | 0.83 ms  | 16.26 ms   | JSONito stringify is 19.60x slower    |
+| **Encoded Size**   | 1.55 MiB | 333.06 KiB | JSONito encoded is 4.76x **smaller**  |
 
 ## Gallery of Samples
 
