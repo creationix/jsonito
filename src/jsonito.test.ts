@@ -925,3 +925,60 @@ test("JSON parity round trip tests", () => {
     }
   }
 })
+
+test("a block comment ends at its first */", () => {
+  expect(skipWhitespace("/* a*b */X", 0)).toEqual(9)
+  expect(skipWhitespace("/* a/b */X", 0)).toEqual(9)
+  expect(skipWhitespace("/***/X", 0)).toEqual(5)
+  expect(parse("[ /* 2 * 3 / 4 */ 2. /* a*b */ 4. ]")).toEqual([1, 2])
+  // One that never ends runs to the end of the text, and not past it
+  expect(skipWhitespace("/* never ends", 0)).toEqual(13)
+  expect(skipWhitespace("// no newline", 0)).toEqual(13)
+})
+
+test("a dictionary that lists a value twice", () => {
+  const colors = ["red", "green", "red", "blue"]
+  const doc = ["blue", "green", "red", "blue"]
+  const encoded = stringify(doc, { dictionaries: { colors } })
+  // Each value's place is where it's listed, the first time
+  expect(encoded).toEqual("colors@[3*1**3*]")
+  expect(parse(encoded, { dictionaries: { colors } })).toEqual(doc)
+})
+
+test("a dictionary can list undefined", () => {
+  const dictionaries = { odd: [undefined, "x"] }
+  const encoded = stringify([undefined, "x"], { dictionaries })
+  expect(encoded).toEqual("odd@[*1*]")
+  expect(parse(encoded, { dictionaries })).toEqual([undefined, "x"])
+})
+
+test("what a dictionary's container holds is not counted", () => {
+  const point = { label: "origin" }
+  const dictionaries = { pts: [point] }
+  // "origin" is written once. The two points are references, so theirs are never written.
+  const encoded = stringify([point, point, "origin"], { dictionaries })
+  expect(encoded).toEqual("pts@[**origin']")
+  expect(parse(encoded, { dictionaries })).toEqual([point, point, "origin"])
+})
+
+test("only a dictionary that was given is one", () => {
+  expect(() => parse("constructor@*")).toThrow("Unknown dictionary: constructor")
+  expect(() => parse("valueOf@*", { dictionaries: {} })).toThrow("Unknown dictionary: valueOf")
+  expect(parse("valueOf@1*", { dictionaries: { valueOf: ["a", "b"] } })).toEqual("b")
+})
+
+test("a string longer than the text left is an error", () => {
+  expect(parse("3~abc")).toEqual("abc")
+  expect(() => parse("5~abc")).toThrow(SyntaxError)
+  expect(() => parse("[2~ab 9~cd]")).toThrow(SyntaxError)
+})
+
+test("a number past the safe integers is read back as a number", () => {
+  for (const num of [2 ** 53, -(2 ** 53), 2 ** 53 + 2, 2 ** 60, 1e16 + 2, 123456789012345680000, 2 ** 64, -(2 ** 70)]) {
+    expect(parse(stringify(num))).toBe(num)
+  }
+  expect(stringify(2 ** 53)).toEqual(":1000000000.")
+  // And a bigint as a bigint
+  expect(stringify(2n ** 53n)).toEqual("1000000000.")
+  expect(parse(stringify(2n ** 53n))).toBe(2n ** 53n)
+})

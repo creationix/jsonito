@@ -172,13 +172,17 @@ function encode(rootValue: unknown, options: EncodeOptions): string {
   }
   let names = ""
   if (options.dictionaries) {
-    // A value's place is the number of different values before it, as the decoder
-    // counts them only when no value is listed twice
+    // A value's place is where the decoder will have it: after every value listed before
+    // it, in its dictionary and in those before. One listed twice keeps its first place.
     const places: Known = new Map()
+    let place = 0
     for (const [key, list] of Object.entries(options.dictionaries)) {
       names += `${key}@`
       for (const value of list) {
-        places.set(value, places.size)
+        if (!places.has(value)) {
+          places.set(value, place)
+        }
+        place++
       }
     }
     dictionary = places
@@ -380,14 +384,7 @@ function scan(val: unknown, under: number) {
       if (place === undefined) {
         scanContainer(val, under)
       } else {
-        // Written as a reference, but its contents are counted as if it were written out
-        if (dedupe) {
-          const length = tapeLength
-          const was = unsupported
-          scanContainer(val, under)
-          tapeLength = length
-          unsupported = was
-        }
+        // Written as a reference, so nothing in it is written or counted
         put(DICTIONARY - place)
       }
     }
@@ -571,11 +568,10 @@ function encodeNumber(num: number): string {
       return `${encodeSignedB64(exp)}:${encodeSignedB64(num < 0 ? -base : base)}.`
     }
   }
+  // Anything else is a decimal, a whole number past 2^53 too: written as an integer it
+  // would be read back as a bigint
   splitNumber(num)
   const exp = decimalExp
-  if (exp >= 0 && exp <= 4) {
-    return `${encodeSignedB64(num)}.`
-  }
   if (digitCount <= 15) {
     const base = digitsHigh * 1e8 + digitsLow
     return `${encodeSignedB64(exp)}:${encodeSignedB64(num < 0 ? -base : base)}.`
@@ -864,11 +860,11 @@ function parseValue(from: number): unknown {
   }
   const short = p - start <= 5
   if (c === 42) {
-    // * a reference
-    const value = seen[short ? num : parseB64(text, start, p)]
-    if (value !== undefined) {
+    // * a reference, to a value that may itself be undefined if a dictionary lists that
+    const index = short ? num : parseB64(text, start, p)
+    if (index < seen.length) {
       position = p + 1
-      return value
+      return seen[index]
     }
   } else if (c === 39) {
     // ' a string of base64 digits
@@ -887,10 +883,12 @@ function parseValue(from: number): unknown {
     }
     return toNumberMaybe(parseSignedBigB64(text, start, p))
   } else if (c === 126) {
-    // ~ a string of the given length
+    // ~ a string of the given length, all of which has to be there
     const length = short ? num : parseB64(text, start, p)
-    position = p + 1 + length
-    return text.slice(p + 1, p + 1 + length)
+    if (p + 1 + length <= end) {
+      position = p + 1 + length
+      return text.slice(p + 1, position)
+    }
   } else if (c === 58) {
     // : a decimal: its exponent, then its digits as an integer
     const middle = p + 1
@@ -947,7 +945,8 @@ function parseValue(from: number): unknown {
     // @ a dictionary: its values can be referenced from here on, and the value is whatever comes next
     const dictionaryName = text.slice(start, p)
     const state = [source, end, seen, dictionaries] as const
-    const dict = dictionaries[dictionaryName]
+    // Only one that was given: `constructor` is on every object, and is no dictionary
+    const dict = Object.hasOwn(dictionaries, dictionaryName) ? dictionaries[dictionaryName] : undefined
     if (!dict) {
       throw new Error(`Unknown dictionary: ${dictionaryName}`)
     }
@@ -1141,7 +1140,7 @@ export function skipWhitespace(str: string, offset: number): number {
       }
       if (next === 42) {
         o += 2
-        while (o < len && str.charCodeAt(o) !== 42 && str.charCodeAt(o + 1) !== 47) {
+        while (o < len && !(str.charCodeAt(o) === 42 && str.charCodeAt(o + 1) === 47)) {
           o++
         }
         o += 2
@@ -1150,7 +1149,8 @@ export function skipWhitespace(str: string, offset: number): number {
     }
     break
   }
-  return o
+  // A comment that never ends runs to the end, not past it
+  return o < len ? o : len
 }
 
 export function skipB64(str: string, offset: number): number {
