@@ -219,10 +219,10 @@ section:not(.band) .trick { background: var(--panel); }
     </div>
     <div class="readout">
       <div class="good"><b>4.8× smaller</b><span>1.55&nbsp;MiB of JSON becomes 333&nbsp;KiB of JSONito.</span></div>
-      <div class="meh"><b>4.4× time</b><span>to parse: 6.11&nbsp;ms against JSON’s 1.40&nbsp;ms.</span></div>
-      <div class="bad"><b>20× time</b><span>to stringify: 16.3&nbsp;ms against 0.83&nbsp;ms. Finding every repeated value costs the most.</span></div>
+      <div class="meh"><b>1.8× time</b><span>to parse: 2.83&nbsp;ms against JSON’s 1.54&nbsp;ms.</span></div>
+      <div class="bad"><b>3× time</b><span>to stringify: 3.85&nbsp;ms against 1.28&nbsp;ms.</span></div>
     </div>
-    <p class="footnote">From <a href="https://github.com/creationix/jsonito/blob/main/src/bench.test.ts">src/bench.test.ts</a>, which <a href="https://github.com/creationix/jsonito/actions/workflows/test.yaml">CI runs on every push</a>. Parse time varies the most: on about one run in five it’s near 11×.</p>
+    <p class="footnote">From <a href="https://github.com/creationix/jsonito/blob/main/src/bench.test.ts">src/bench.test.ts</a>, which <a href="https://github.com/creationix/jsonito/actions/workflows/test.yaml">CI runs on every push</a>. Both vary from run to run and by machine: stringify has come out anywhere from 3× to 5×.</p>
   </div>
 </section>
 
