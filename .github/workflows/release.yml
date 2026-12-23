@@ -1,0 +1,51 @@
+# Publishes to npm when a version tag is pushed, by trusted publishing: npm
+# trusts this repository and this file's name, so there's no token to keep.
+#
+# To release: set the version in package.json, run `npm run build`, commit,
+# then tag that commit `v<version>` and push the tag.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: The tag is package.json's version
+        run: test "$GITHUB_REF_NAME" = "v$(node -p 'require("./package.json").version')"
+      - run: npm install --ignore-scripts
+      - run: npm run lint
+      - run: bun test
+      - name: The committed dist is what the source builds
+        run: npm run build && git diff --exit-code -- dist
+
+  # Publishes the committed files, checked above. It installs nothing, so no
+  # dependency runs where the npm credentials are.
+  publish:
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: Publish, a prerelease such as v1.0.0-beta.1 under "next"
+        run: |
+          case "$GITHUB_REF_NAME" in
+            *-*) tag=next ;;
+            *) tag=latest ;;
+          esac
+          npm publish --ignore-scripts --tag "$tag"
