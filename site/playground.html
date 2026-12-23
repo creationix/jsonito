@@ -66,7 +66,7 @@
 
 <header class="site-header">
   <div class="wrap">
-    <a class="brand" href="/"><img src="/site/mark.png" alt="">JSONito</a>
+    <a class="brand" href="/"><img src="/mark.png" alt="">JSONito</a>
     <nav class="site-nav">
       <a href="/README">Guide</a>
       <a href="/playground">Playground</a>
@@ -127,7 +127,7 @@
 
 <script type="module">
   import { stringify, parse } from "/dist/jsonito.js"
-  import { highlightJito, highlightJson } from "/site/highlight.js"
+  import { highlightJito, highlightJson } from "/highlight.js"
 
   const $ = (id) => document.getElementById(id)
   const bytes = (s) => new TextEncoder().encode(s).length

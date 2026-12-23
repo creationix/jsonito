@@ -99,7 +99,7 @@ section:not(.band) .trick { background: var(--panel); }
 
 <header class="site-header">
   <div class="wrap">
-    <a class="brand" href="/"><img src="/site/mark.png" alt="">JSONito</a>
+    <a class="brand" href="/"><img src="/mark.png" alt="">JSONito</a>
     <nav class="site-nav">
       <a href="/README">Guide</a>
       <a href="/playground">Playground</a>
@@ -286,7 +286,7 @@ section:not(.band) .trick { background: var(--panel); }
 </footer>
 
 <script type="module">
-  import { highlightJito } from "/site/highlight.js"
+  import { highlightJito } from "/highlight.js"
   for (const el of document.querySelectorAll("[data-jito]")) el.innerHTML = highlightJito(el.textContent)
   for (const button of document.querySelectorAll("[data-copy]")) {
     button.addEventListener("click", async () => {

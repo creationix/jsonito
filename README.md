@@ -1,6 +1,6 @@
 # JSONito
 
-<img align="right" style="height:14em" src="img/jito-mascot.webp" alt="Little Jito Mascot"/>
+<img align="right" style="height:14em" src="site/img/jito-mascot.webp" alt="Little Jito Mascot"/>
 
 *El sobrinito de JSON*
 
@@ -34,7 +34,7 @@ import * as JSONito from 'jsonito'
 import { stringify, parse } from 'jsonito'
 ```
 
-Or just copy the [JS file](dist/jsonito.js) to your website and import it using browser native imports.
+Or just copy the [JS file](site/dist/jsonito.js) to your website and import it using browser native imports.
 
 ```html
 <script type="module">
@@ -45,7 +45,7 @@ Or just copy the [JS file](dist/jsonito.js) to your website and import it using 
 </script>
 ```
 
-Or copy the [typescript source](src/jsonito.ts) into your typescript project and import
+Or copy the [typescript source](https://github.com/creationix/jsonito/blob/main/src/jsonito.ts) into your typescript project and import
 
 ```ts
 import * as JSONito from './deps/jsonito.ts'
@@ -95,7 +95,7 @@ But coming soon is an option to pretty-print as well
 
 So it's smaller, but by how much you ask?  And does it make parsing slower?
 
-This [benchmark](src/bench.test.ts) measures encoding and decoding a large collection of [public pokemon information](https://pokeapi.co/api/v2/pokemon/) which ends up being around 1.5 MiB of typical JSON content.
+This [benchmark](https://github.com/creationix/jsonito/blob/main/src/bench.test.ts) measures encoding and decoding a large collection of [public pokemon information](https://pokeapi.co/api/v2/pokemon/) which ends up being around 1.5 MiB of typical JSON content.
 
 It runs in [CI on every push](https://github.com/creationix/jsonito/actions/workflows/test.yaml), so you can follow performance over time as we optimize this implementation. These are the median times from [one run in December 2026](https://github.com/creationix/jsonito/actions/runs/48473994033):
 
@@ -138,23 +138,23 @@ It runs in [CI on every push](https://github.com/creationix/jsonito/actions/work
 
 At its core, Jito's syntax revolves around the `value`. This can encode the same data types as JSON: `string`, `number`, `boolean`, `null`, `map`, and `list`.
 
-![Railroad Diagram for Value](img/syntax-value.png)
+![Railroad Diagram for Value](site/img/syntax-value.png)
 
 Jito does away with delimiters like `:` or `,`, and whitespace is entirely insignificant—giving you the freedom to format as you please. And yes, comments are welcome in Jito's house (even if Uncle JSON wouldn’t allow them).
 
-![Railroad Diagram for Comment](img/syntax-comment.png)
+![Railroad Diagram for Comment](site/img/syntax-comment.png)
 
 Containers are still enclosed by `{`, `}`, `[`, and `]`, just like in JSON. However, everything else is prefixed by a Base64 integer followed by a type tag.
 
-![Railroad Diagram for B64](img/syntax-b64.png)
+![Railroad Diagram for B64](site/img/syntax-b64.png)
 
 One of the key ways Jito reduces encoding size is by allowing repeated values to be written just once and then referenced later. This is achieved by prefixing a value with zero or more other values — each one in the chain can `reference` any previous values.
 
-![Railroad Diagram for Document](img/syntax-document.png)
+![Railroad Diagram for Document](site/img/syntax-document.png)
 
 For even more extreme size compaction, external dictionaries of predefined values can be employed by the encoder. The encoder must assign an ID to the set, which is then included as a `dictionary` value capable of replacing zero or more repeated values.
 
-![Railroad Diagram for Stream](img/syntax-stream.png)
+![Railroad Diagram for Stream](site/img/syntax-stream.png)
 
 Finally, while JSON had to be extended with NDJSON to support streaming values, Jito has streaming built right in. Simply insert `;` between documents to delimit them, and feel free to include newlines since they hold no significance in the syntax.
 

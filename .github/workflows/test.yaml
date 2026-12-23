@@ -7,3 +7,5 @@ jobs:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
       - run: bun test
+      # site/ has copies of dist/jsonito.js and README.md, as only it is served
+      - run: npm run build:site && git diff --exit-code -- site
