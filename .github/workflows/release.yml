@@ -1,51 +1,151 @@
-# Publishes to npm when a version tag is pushed, by trusted publishing: npm
-# trusts this repository and this file's name, so there's no token to keep.
-#
-# To release: set the version in package.json, run `npm run build`, commit,
-# then tag that commit `v<version>` and push the tag.
 name: Release
+
+# Publishes a GitHub release with the npm package, and that package to npm.
+# To release: set the version in package.json, add its section to CHANGELOG.md,
+# run `npm run build` and commit. Then either push a tag like v0.2.7 that
+# matches the version, or run this workflow by hand on a branch: it releases
+# that branch's version and creates the tag itself.
+#
+# npm takes it by trusted publishing: GitHub vouches for this workflow, and no
+# token is kept that could expire. Its policy names this repository and the
+# workflow release.yml, with no environment, so the npm job stays in this file:
+#   https://www.npmjs.com/package/jsonito/access (Trusted Publisher)
+# npm answers 404 when the policy is missing.
+# Run by hand with a version, the workflow only publishes that release's
+# package to npm: for one whose upload failed.
 on:
   push:
-    tags: ["v*"]
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Only publish the package of this release to npm, as 0.2.7. Empty releases the branch.
+        type: string
+        default: ''
+
 permissions:
   contents: read
+
 jobs:
-  check:
+  build:
+    name: Build
+    if: ${{ !inputs.version }}
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: lts/*
+          check-latest: true
           package-manager-cache: false
-      - name: The tag is package.json's version
-        run: test "$GITHUB_REF_NAME" = "v$(node -p 'require("./package.json").version')"
+      - name: Check the version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          expected=$(node -p 'require("./package.json").version')
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            version="${GITHUB_REF_NAME#v}"
+            if [ "$version" != "$expected" ]; then
+              echo "::error::tag $GITHUB_REF_NAME doesn't match package.json version $expected"
+              exit 1
+            fi
+          else
+            version="$expected"
+            if gh release view "v$version" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
+              git ls-remote --exit-code origin "refs/tags/v$version" >/dev/null; then
+              echo "::error::v$version is already released; bump the version in package.json"
+              exit 1
+            fi
+          fi
+          if ! grep -qxF "## $version" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no section for $version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - run: npm install --ignore-scripts
       - run: npm run lint
       - run: bun test
       - name: The committed dist and the site's copies are what the source builds
         run: npm run build && git diff --exit-code -- dist site
+      - name: Package it
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir release
+          npm pack --ignore-scripts --pack-destination release
+          # The release's notes are this version's section of the changelog.
+          awk -v v="## $VERSION" '$0 == v { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > release/NOTES.md
+          (cd release && sha256sum "jsonito-$VERSION.tgz" > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: release/*
+          if-no-files-found: error
 
-  # Publishes the committed files, checked above. It installs nothing, so no
-  # dependency runs where the npm credentials are.
   publish:
-    needs: check
+    name: Publish
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: release
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          prerelease=""
+          case "$VERSION" in *-*) prerelease="--prerelease" ;; esac
+          # A pushed tag already exists; a manual run creates it at this commit.
+          if [ "$GITHUB_REF_TYPE" = tag ]; then target="--verify-tag"; else target="--target $GITHUB_SHA"; fi
+          gh release create "v$VERSION" "release/jsonito-$VERSION.tgz" release/SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "JSONito $VERSION" \
+            --notes-file release/NOTES.md \
+            $target $prerelease
+
+  # The release's tarball, checked against its SHA256SUMS. Nothing is checked out
+  # or installed here, so no dependency runs where the npm credentials are.
+  npm:
+    name: npm
+    needs: [build, publish]
+    if: ${{ !cancelled() && (inputs.version || needs.publish.result == 'success') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write
+      id-token: write   # GitHub's token for this run, which npm exchanges
     steps:
-      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: lts/*
+          check-latest: true
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
-      - name: Publish, a prerelease such as v1.0.0-beta.1 under "next"
+      - name: Publish the released package to npm
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version || needs.build.outputs.version }}
         run: |
-          case "$GITHUB_REF_NAME" in
+          tag=latest
+          case "$VERSION" in
+            *[!0-9A-Za-z.-]*|'') echo "::error::'$VERSION' is no version"; exit 1 ;;
             *-*) tag=next ;;
-            *) tag=latest ;;
           esac
-          npm publish --ignore-scripts --tag "$tag"
+          if [ "$(npm view "jsonito@$VERSION" version 2>/dev/null)" = "$VERSION" ]; then
+            echo "$VERSION is already on npm: not published"
+            exit 0
+          fi
+          gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --dir release \
+            --pattern "jsonito-$VERSION.tgz" --pattern SHA256SUMS
+          (cd release && sha256sum --check --ignore-missing SHA256SUMS)
+          # Trusted publishing needs npm 11.5.1 or later.
+          if [ "$(printf '%s\n' 11.5.1 "$(npm --version)" | sort -V | head -1)" != 11.5.1 ]; then npm install -g npm@latest; fi
+          npm publish "./release/jsonito-$VERSION.tgz" --tag "$tag"
